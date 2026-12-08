@@ -17,6 +17,10 @@ resource "terraform_data" "files" {
   provisioner "local-exec" {
     command = "aws s3api head-bucket --bucket ${self.input.bucket} 2>/dev/null || aws s3api create-bucket --bucket ${self.input.bucket} --region us-east-1"
   }
+  # default_tags do not reach a CLI-created bucket: tag it explicitly
+  provisioner "local-exec" {
+    command = "aws s3api put-bucket-tagging --bucket ${self.input.bucket} --tagging 'TagSet=[{Key=Project,Value=${var.prefix}},{Key=ManagedBy,Value=terraform}]'"
+  }
   provisioner "local-exec" {
     when    = destroy
     command = "bash ${self.input.script} ${self.input.bucket}"
