@@ -89,7 +89,9 @@ resource "aws_instance" "server" {
   tags = { Name = "${var.prefix}-k3s-server", Role = "k3s-server" }
 
   lifecycle {
-    ignore_changes = [ami]
+    # a new launch-template version must NOT silently replace a fixed-IP server (the k3s
+    # control plane / a database). Replace on purpose: terraform apply -replace=<address>
+    ignore_changes = [ami, launch_template]
   }
 }
 
