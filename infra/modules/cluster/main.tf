@@ -152,10 +152,8 @@ resource "aws_autoscaling_group" "agents" {
     version = aws_launch_template.agent.latest_version
   }
 
-  instance_refresh {
-    strategy = "Rolling"
-    preferences { min_healthy_percentage = 50 }
-  }
+  # instance_refresh is not used: Learner Lab SCP denies autoscaling:StartInstanceRefresh.
+  # After a launch-template change: terminate agents one by one, the ASG replaces them.
 
   enabled_metrics = ["GroupDesiredCapacity", "GroupInServiceInstances", "GroupMinSize", "GroupMaxSize"]
 

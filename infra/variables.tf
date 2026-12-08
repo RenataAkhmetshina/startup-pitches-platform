@@ -1,4 +1,4 @@
-# personal variant (values live in terraform.tfvars)
+# ---------------- personal variant (values live in terraform.tfvars) ----------------
 
 variable "project_prefix" {
   description = "resource_prefix from my variant; used in every resource name and the Project tag"
@@ -91,7 +91,7 @@ variable "backup_retention_days" {
   type = number
 }
 
-# environment
+# ---------------- environment ----------------
 
 variable "region" {
   type    = string
@@ -142,8 +142,9 @@ variable "db_instance_type" {
 }
 
 variable "nat_instance_type" {
-  type    = string
-  default = "t3.nano"
+  description = "t3.micro: on t3.nano (512 MB) dnf is killed by the OOM killer while loading repo metadata"
+  type        = string
+  default     = "t3.micro"
 }
 
 variable "agent_min" {

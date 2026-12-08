@@ -1,30 +1,46 @@
 #!/bin/bash
+# NAT instance (Amazon Linux 2023). Rendered by Terraform: only the VPC CIDR is injected, no secrets.
+# AL2023 uses nftables (there is no iptables-services package), so NAT is configured with nft.
 set -euo pipefail
 exec > >(tee -a /var/log/pitches-bootstrap.log) 2>&1
 
-dnf install -y iptables-services dnf-automatic
+# nftables is part of the AL2023 image; install only if missing
+command -v nft >/dev/null || dnf install -y nftables
 
 # 1. forward packets
-cat > /etc/sysctl.d/90-nat.conf <<'EOF'
+cat > /etc/sysctl.d/90-nat.conf <<'EOT'
 net.ipv4.ip_forward = 1
 net.ipv4.conf.all.send_redirects = 0
-EOF
+EOT
 sysctl --system
 
-# 2. masquerade traffic from the VPC out of the primary interface
+# 2. masquerade traffic from the VPC out of the primary interface; forward only VPC traffic
 IFACE=$(ip route show default | awk '{print $5; exit}')
-iptables -F
-iptables -t nat -F
-iptables -P FORWARD DROP
-iptables -A FORWARD -s ${vpc_cidr} -j ACCEPT
-iptables -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
-iptables -t nat -A POSTROUTING -o "$IFACE" -s ${vpc_cidr} -j MASQUERADE
-iptables-save > /etc/sysconfig/iptables
-systemctl enable --now iptables
+cat > /etc/sysconfig/nftables.conf <<EOT
+flush ruleset
+table ip nat {
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    ip saddr ${vpc_cidr} oifname "$IFACE" masquerade
+  }
+}
+table inet filter {
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+    ct state established,related accept
+    ip saddr ${vpc_cidr} accept
+  }
+}
+EOT
+systemctl enable nftables
+systemctl restart nftables
+nft list ruleset
 
-# 3. automatic security updates
-sed -i 's/^upgrade_type.*/upgrade_type = security/; s/^apply_updates.*/apply_updates = yes/' /etc/dnf/automatic.conf
-systemctl enable --now dnf-automatic.timer
+# 3. automatic security updates (not fatal if the package is unavailable)
+if dnf install -y dnf-automatic; then
+  sed -i 's/^upgrade_type.*/upgrade_type = security/; s/^apply_updates.*/apply_updates = yes/' /etc/dnf/automatic.conf
+  systemctl enable --now dnf-automatic.timer
+fi
 
 # 4. no SSH: access is through SSM Session Manager
 systemctl disable --now sshd || true
