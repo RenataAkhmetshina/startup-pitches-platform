@@ -38,7 +38,8 @@ spec:
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
-          whenUnsatisfiable: ScheduleAnyway # keep serving during a zone-failure drill
+          whenUnsatisfiable: DoNotSchedule # replicas MUST be in both zones
+          nodeTaintsPolicy: Honor # cordoned/drained nodes do not count -> zone drill still works
           labelSelector: { matchLabels: { app: pitches } }
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
