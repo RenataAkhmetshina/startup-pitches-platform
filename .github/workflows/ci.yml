@@ -1,5 +1,9 @@
-# Starting point only: lint + tests. Extending it (build, security scans,
-# push to a registry, deploy, rollback) is part of your project.
+# CI/CD for the Startup Pitches platform (ci-renata-akhmetshina-8475)
+#   every push / PR : secret scan -> lint + tests -> IaC checks -> build -> image scan
+#   push to main    : ... -> push to ECR (tag = git SHA) -> deploy to k3s -> smoke test
+# AWS access: AWS Academy Learner Lab cannot use GitHub OIDC (no IAM role creation), so the
+# short-lived lab credentials are stored as GitHub secrets and refreshed every lab session
+# (scripts/update-gh-lab-creds.sh). See docs/adr/0006-ci-credentials.md.
 name: ci
 
 on:
@@ -100,14 +104,27 @@ jobs:
           IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ steps.meta.outputs.tag }}"
           docker tag "pitches-app:${{ steps.meta.outputs.tag }}" "$IMAGE"
           docker push "$IMAGE"
-      - name: ECR scan-on-push results
+      - name: ECR scan-on-push results (informational; Trivy above is the gate)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          aws ecr wait image-scan-complete --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }}
-          aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" \
-            --image-id imageTag=${{ steps.meta.outputs.tag }} --query 'imageScanFindings.findingSeverityCounts'
-          CRIT=$(aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" \
-            --image-id imageTag=${{ steps.meta.outputs.tag }} --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
+          # The scan starts a few seconds after the push, and in Learner Lab it may not run at all.
+          # Wait up to ~2 min; if there is no scan, warn instead of failing (Trivy already gated CRITICAL).
+          TAG=${{ steps.meta.outputs.tag }}
+          for i in $(seq 1 12); do
+            STATUS=$(aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" --image-id imageTag=$TAG \
+              --query 'imageScanStatus.status' --output text 2>/dev/null || echo NONE)
+            echo "attempt $i: scan status = $STATUS"
+            [ "$STATUS" = "COMPLETE" ] && break
+            sleep 10
+          done
+          if [ "$STATUS" != "COMPLETE" ]; then
+            echo "::warning::ECR scan-on-push result not available (status: $STATUS); relying on the Trivy image scan"
+            exit 0
+          fi
+          aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" --image-id imageTag=$TAG \
+            --query 'imageScanFindings.findingSeverityCounts'
+          CRIT=$(aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" --image-id imageTag=$TAG \
+            --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
           [ "$CRIT" = "None" ] || [ "$CRIT" = "0" ] || { echo "ECR found $CRIT CRITICAL"; exit 1; }
 
   deploy:
