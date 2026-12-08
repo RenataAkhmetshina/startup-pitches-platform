@@ -1,9 +1,14 @@
+# ---------- postgres.sh: PostgreSQL primary / streaming replica ----------
+# Exported by the wrapper: DB_ROLE (primary|replica), PRIMARY_IP, MY_IP, APP_CIDRS, DB_CIDRS,
+# PG_VERSION, DB_NAME, PW_MIN_LENGTH, PW_MIN_SPECIAL, RETENTION_DAYS, BACKUP_INTERVAL_MIN,
+# BUCKET, LOG_GROUP, METRIC_NAMESPACE, PREFIX, REGION, SSM_PREFIX.
+
 PGV="$PG_VERSION"
 PGDATA="/var/lib/postgresql/$PGV/main"
 CONF="/etc/postgresql/$PGV/main"
 hostnamectl set-hostname "$PREFIX-db-$DB_ROLE"
 
-# 1. separate data disk (EBS, encrypted) mounted at /var/lib/postgresql
+# ---- 1. separate data disk (EBS, encrypted) mounted at /var/lib/postgresql ----
 DATA_DEV=""
 for _ in $(seq 1 90); do
   VOL_ID=$(aws ec2 describe-volumes \
@@ -25,7 +30,7 @@ systemctl daemon-reload
 mount -a
 echo "data disk $DATA_DEV ($VOL_ID) mounted"
 
-# 2. PostgreSQL from the official PGDG apt repo (+ credcheck password policy extension)
+# ---- 2. PostgreSQL from the official PGDG apt repo (+ credcheck password policy extension) ----
 mkdir -p /etc/postgresql-common
 echo "create_main_cluster = false" > /etc/postgresql-common/createcluster.conf
 retry 5 apt-get install -y -q -o Dpkg::Options::=--force-confold postgresql-common
@@ -40,7 +45,10 @@ EXISTING=no
 [ -f "$PGDATA/PG_VERSION" ] && EXISTING=yes
 pg_createcluster "$PGV" main -- --data-checksums
 
-# 3. configuration
+# ---- 3. configuration ----
+# conf.d is not always created by pg_createcluster: create it and make sure it is included
+install -d -m 0755 -o postgres -g postgres "$CONF/conf.d"
+grep -q "^include_dir = 'conf.d'" "$CONF/postgresql.conf" || echo "include_dir = 'conf.d'" >> "$CONF/postgresql.conf"
 cat > "$CONF/conf.d/90-pitches.conf" <<EOF
 # managed by the startup script ($PREFIX)
 listen_addresses = 'localhost,$MY_IP'
@@ -72,7 +80,7 @@ credcheck.password_min_digit = 1
 credcheck.password_contain_username = on
 EOF
 else
-  # fallback: built-in passwordcheck
+  # fallback: built-in passwordcheck (PG17 supports min length; symbol rule enforced by the app checker + CI)
   cat >> "$CONF/conf.d/90-pitches.conf" <<EOF
 shared_preload_libraries = 'passwordcheck'
 passwordcheck.min_password_length = $PW_MIN_LENGTH
@@ -89,7 +97,7 @@ fi
   done
 } >> "$CONF/pg_hba.conf"
 
-# 4. role-specific bootstrap
+# ---- 4. role-specific bootstrap ----
 if [ "$DB_ROLE" = primary ] && [ "$EXISTING" = yes ]; then
   echo "existing cluster found on the data disk - skipping SQL bootstrap"
   systemctl enable --now "postgresql@$PGV-main"
@@ -97,6 +105,7 @@ elif [ "$DB_ROLE" = primary ]; then
   systemctl enable --now "postgresql@$PGV-main"
   aws s3 cp "s3://$BUCKET/bootstrap/sql/" /tmp/sql/ --recursive --only-show-errors
   chmod -R a+rX /tmp/sql
+  # secrets only live in this process' environment (never on the command line or in a file)
   ADMIN_PW=$(ssm_get db/admin_password)
   RW_PW=$(ssm_get db/app_rw_password)
   RO_PW=$(ssm_get db/app_ro_password)
@@ -118,11 +127,12 @@ else
     runuser -u postgres -- pg_basebackup -h "$PRIMARY_IP" -U replicator -D "$PGDATA" \
       -X stream -R -S replica_1 --no-password --checkpoint=fast
   }
+  # wait until the primary has finished its own bootstrap (up to ~15 min)
   retry 90 basebackup
   systemctl enable --now "postgresql@$PGV-main"
 fi
 
-# 5. backups, snapshots, metrics
+# ---- 5. backups, snapshots, metrics (systemd timers; each script checks if this node is primary) ----
 install -d -m 0755 /etc/pitches
 cat > /etc/pitches/db.env <<EOF
 PREFIX=$PREFIX
@@ -189,7 +199,7 @@ aws cloudwatch put-metric-data --namespace "$METRIC_NAMESPACE" --metric-data \
 EOF
 chmod 0755 /usr/local/bin/pg-is-primary /usr/local/bin/pg-backup.sh /usr/local/bin/ebs-snapshot.sh /usr/local/bin/pg-metrics.sh
 
-mk_timer() {
+mk_timer() { # mk_timer <name> <OnCalendar> <script>
   cat > "/etc/systemd/system/$1.service" <<EOF
 [Unit]
 Description=$PREFIX $1
@@ -216,7 +226,7 @@ mk_timer pg-metrics "minutely" /usr/local/bin/pg-metrics.sh
 systemctl daemon-reload
 systemctl enable --now pg-backup.timer ebs-snapshot.timer pg-metrics.timer
 
-# 6. CloudWatch agent: PostgreSQL log + memory/disk metrics
+# ---- 6. CloudWatch agent: PostgreSQL log + memory/disk metrics ----
 install_cloudwatch_agent
 cat > /opt/aws/amazon-cloudwatch-agent/etc/pitches.json <<'EOF'
 {
@@ -246,6 +256,7 @@ EOF
 sed -i "s|__LOG_GROUP__|$LOG_GROUP|g" /opt/aws/amazon-cloudwatch-agent/etc/pitches.json
 start_cloudwatch_agent /opt/aws/amazon-cloudwatch-agent/etc/pitches.json
 
+# first backup + metrics right away so evidence exists immediately
 if [ "$DB_ROLE" = primary ]; then
   systemctl start pg-metrics.service || true
 fi
