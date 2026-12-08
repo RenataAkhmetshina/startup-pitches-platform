@@ -1,4 +1,7 @@
-NODE_NAME="agent-$INSTANCE_ID"
+# ---------- k3s-agent.sh: worker node in the Auto Scaling Group ----------
+# Exported by the wrapper: PREFIX, REGION, SSM_PREFIX, SERVER_IP, K3S_CHANNEL
+
+NODE_NAME="agent-$INSTANCE_ID" # lets the server's node-gc map Node -> EC2 instance
 hostnamectl set-hostname "$NODE_NAME"
 
 install -d -m 0700 /etc/rancher/k3s
@@ -12,16 +15,23 @@ node-label:
   - topology.kubernetes.io/zone=$AZ
   - topology.kubernetes.io/region=$REGION
   - node.kubernetes.io/instance-type=$(imds instance-type)
-kubelet-arg:
-  - shutdown-grace-period=30s
-  - shutdown-grace-period-critical-pods=10s
+EOF
+
+# graceful node shutdown: kubelet *config-file* settings (not CLI flags), so they go into a
+# k3s kubelet drop-in instead of kubelet-arg
+install -d -m 0755 /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+cat > /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-graceful-shutdown.conf <<'EOF'
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+shutdownGracePeriod: 30s
+shutdownGracePeriodCriticalPods: 10s
 EOF
 
 # the server may still be booting
 retry 60 nc -z -w 3 "$SERVER_IP" 6443
 retry 5 bash -c "curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL='$K3S_CHANNEL' INSTALL_K3S_EXEC=agent sh -"
 
-# CloudWatch agent: memory + disk
+# ---- CloudWatch agent: memory + disk, aggregated per Auto Scaling Group ----
 install_cloudwatch_agent
 cat > /opt/aws/amazon-cloudwatch-agent/etc/pitches.json <<'EOF'
 {
