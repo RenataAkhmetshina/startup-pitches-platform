@@ -5,7 +5,7 @@ TARGET_ID=$(instance_id_by_name "$PREFIX-db-${1:-primary}")
 log "running restore test on $TARGET_ID"
 # shellcheck disable=SC2016
 run_on "$TARGET_ID" '
-set -euo pipefail
+set -eu
 set -a; . /etc/pitches/db.env; set +a
 START=$(date +%s%3N)
 LATEST=$(aws s3 ls "s3://$BUCKET/backups/postgres/" | sort | tail -1 | awk "{print \$4}")
