@@ -1,4 +1,5 @@
 # Self-hosted PostgreSQL 17: primary in zone a, streaming replica in zone b.
+# Each server = launch template (startup script) + aws_instance + separate encrypted EBS data disk.
 
 variable "prefix" { type = string }
 variable "region" { type = string }
@@ -42,7 +43,8 @@ resource "aws_launch_template" "db" {
   instance_type = var.instance_type
 
   iam_instance_profile { name = var.instance_profile_name }
-  vpc_security_group_ids = [var.security_group_id]
+  # security group is set on aws_instance below: with a fixed private_ip, EC2 rejects an
+  # instance-level SG coming from the launch template ("InvalidParameterCombination")
 
   metadata_options {
     http_endpoint               = "enabled"
@@ -95,9 +97,10 @@ resource "aws_launch_template" "db" {
 }
 
 resource "aws_instance" "db" {
-  for_each   = local.servers
-  subnet_id  = each.value.subnet
-  private_ip = each.value.ip
+  for_each               = local.servers
+  subnet_id              = each.value.subnet
+  private_ip             = each.value.ip
+  vpc_security_group_ids = [var.security_group_id]
 
   launch_template {
     id      = aws_launch_template.db[each.key].id

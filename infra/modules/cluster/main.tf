@@ -1,6 +1,7 @@
 # Variant cluster = k3s-on-autoscaled-vms:
 #   * 1 k3s server (control plane) in app subnet zone a, fixed IP, from a launch template
 #   * k3s agents in an Auto Scaling Group (min 2) across the app subnets of both zones,
+#     from a launch template that joins the cluster at boot (token read from SSM).
 
 variable "prefix" { type = string }
 variable "region" { type = string }
@@ -32,14 +33,15 @@ locals {
   tags = { Project = var.prefix }
 }
 
-# server
+# ---------------- server ----------------
 resource "aws_launch_template" "server" {
   name          = "${var.prefix}-k3s-server-lt"
   image_id      = var.ami_id
   instance_type = var.instance_type
 
   iam_instance_profile { name = var.instance_profile_name }
-  vpc_security_group_ids = [var.security_group_id]
+  # security group is set on aws_instance.server (fixed private_ip + SG in the launch
+  # template is rejected by EC2 with InvalidParameterCombination)
 
   metadata_options {
     http_endpoint               = "enabled"
@@ -75,8 +77,9 @@ resource "aws_launch_template" "server" {
 }
 
 resource "aws_instance" "server" {
-  subnet_id  = var.app_subnet_ids[0]
-  private_ip = var.server_ip
+  subnet_id              = var.app_subnet_ids[0]
+  private_ip             = var.server_ip
+  vpc_security_group_ids = [var.security_group_id]
 
   launch_template {
     id      = aws_launch_template.server.id
@@ -90,7 +93,7 @@ resource "aws_instance" "server" {
   }
 }
 
-# agents (ASG)
+# ---------------- agents (ASG) ----------------
 resource "aws_launch_template" "agent" {
   name          = "${var.prefix}-k3s-agent-lt"
   image_id      = var.ami_id
@@ -172,7 +175,8 @@ resource "aws_autoscaling_group" "agents" {
   }
 }
 
-# steady traffic -> one target-tracking policy (avg CPU of agents ~50 %)
+# Node-level scaling for traffic_pattern = steady: one modest target-tracking policy.
+# (spiky -> lower target + faster warmup; scheduled-peaks -> add aws_autoscaling_schedule)
 resource "aws_autoscaling_policy" "cpu_target" {
   name                   = "${var.prefix}-agents-cpu-target"
   autoscaling_group_name = aws_autoscaling_group.agents.name

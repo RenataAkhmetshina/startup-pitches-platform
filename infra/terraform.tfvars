@@ -3,7 +3,7 @@
 
 project_prefix          = "ci-renata-akhmetshina-8475"
 app_name                = "Startup Pitches"
-owner                   = "Renata Akhmetshina (S23070342)"
+owner                   = "Renata Akhmetshina S23070342"
 vpc_cidr                = "10.25.0.0/16"
 traffic_pattern         = "steady"
 rpo_minutes             = 60
