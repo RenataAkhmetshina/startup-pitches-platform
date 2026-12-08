@@ -15,6 +15,10 @@ data/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# my variant values are committed on purpose (no secrets in it)
+!infra/terraform.tfvars
+*.tfplan
+crash.log
 # keys
 *.pem
 *.key

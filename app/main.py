@@ -9,7 +9,7 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -78,6 +78,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def observe(request: Request, call_next):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        # The AWS ALB adds X-Amzn-Trace-Id: Root=1-...; the same value is in the ALB access log,
+        # so one request can be followed from the LB log into the app log.
+        trace_id = request.headers.get("x-amzn-trace-id", "")
         start = time.perf_counter()
         status = 500
         try:
@@ -95,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "request",
                     extra={
                         "request_id": request_id,
+                        "trace_id": trace_id,
                         "method": request.method,
                         "path": request.url.path,
                         "status": status,
@@ -200,19 +204,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.analytics.record("attach", item.id)
             return to_out(item)
 
+    @app.get("/api/items/{item_id}/attachment-url")
+    def attachment_url(item_id: int):
+        """Returns a presigned (S3) / signed (GCS) URL that expires after PRESIGN_EXPIRY_SECONDS."""
+        with db.session() as s:
+            item = get_or_404(s, item_id)
+            if not item.attachment_key:
+                raise HTTPException(404, "no attachment")
+            url = storage.presign(item.attachment_key, settings.presign_expiry_seconds)
+            if url is None:
+                url = f"/api/items/{item_id}/attachment"
+            return {"url": url, "expires_in": settings.presign_expiry_seconds}
+
     @app.get("/api/items/{item_id}/attachment")
     def download(item_id: int):
         with db.session() as s:
             item = get_or_404(s, item_id)
             if not item.attachment_key:
                 raise HTTPException(404, "no attachment")
+            url = storage.presign(item.attachment_key, settings.presign_expiry_seconds)
+            if url:
+                return RedirectResponse(url, status_code=307)
             data = storage.get(item.attachment_key)
             headers = {"content-disposition": f'attachment; filename="{item.attachment_name}"'}
             return Response(data, media_type=item.attachment_type or "application/octet-stream", headers=headers)
 
     @app.post("/api/admin/check-password")
     def password_policy(body: PasswordIn):
-        return check_password(body.password, settings.password_min_length)
+        return check_password(body.password, settings.password_min_length, settings.password_require_symbol)
 
     return app
 

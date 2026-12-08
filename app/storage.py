@@ -24,6 +24,9 @@ class LocalStorage:
     def check(self) -> bool:
         return self.root.is_dir()
 
+    def presign(self, key: str, expires: int) -> str | None:
+        return None  # local files are streamed by the app itself
+
 
 class S3Storage:
     def __init__(self, bucket: str):
@@ -45,6 +48,12 @@ class S3Storage:
         except Exception:
             return False
 
+    def presign(self, key: str, expires: int) -> str | None:
+        """Short-lived GET URL, signed with the instance role's temporary credentials."""
+        return self.client.generate_presigned_url(
+            "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=expires
+        )
+
 
 class GCSStorage:
     def __init__(self, bucket: str):
@@ -63,6 +72,11 @@ class GCSStorage:
             return self.bucket.exists()
         except Exception:
             return False
+
+    def presign(self, key: str, expires: int) -> str | None:
+        from datetime import timedelta
+
+        return self.bucket.blob(key).generate_signed_url(expiration=timedelta(seconds=expires), version="v4")
 
 
 def make_storage(backend: str, bucket: str):

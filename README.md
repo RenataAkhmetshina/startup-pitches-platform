@@ -1,131 +1,106 @@
-# campus-app — final project template
+# Startup Pitches - production-grade platform on AWS
 
-> **CSS4005 Cloud Infrastructure Construction — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
-> Assignment: [final-project.pdf](https://weeebdev-edu.github.io/css4005/pdfs/final-project.pdf) · Rubric: [final-project-rubric.pdf](https://weeebdev-edu.github.io/css4005/pdfs/final-project-rubric.pdf) · Report template: [final-project-report-template.pdf](https://weeebdev-edu.github.io/css4005/pdfs/final-project-report-template.pdf) · Free tier guide: [free-tier-guide.pdf](https://weeebdev-edu.github.io/css4005/pdfs/free-tier-guide.pdf)
+> CSS4005 Cloud Infrastructure Construction, final project . **Renata Akhmetshina S23070342**
+> Repository: https://github.com/RenataAkhmetshina/startup-pitches-platform
+> Resource prefix `ci-renata-akhmetshina-8475` . AWS us-east-1 (Learner Lab) . built from the
+> course template [weeebdev-edu/css4005-final-project](https://github.com/weeebdev-edu/css4005-final-project)
 
+A small FastAPI service where founders store **startup pitches** (title + pitch text + a pitch-deck
+attachment). A platform around it:
+a 3-tier VPC over two zones, a self-managed k3s cluster on autoscaled VMs, a self-hosted
+PostgreSQL primary/replica, S3 with presigned downloads, secrets in SSM, CloudWatch +
+Prometheus/Grafana monitoring, and a GitHub Actions pipeline with security gates - all
+rebuilt from code with one `terraform apply`.
 
-A small, production-shaped web service that you **deploy and operate** for your
-final project. The app is done for you, already observable and configurable.
-Your job is everything around it: infrastructure, containers, orchestration,
-CI/CD, secrets, monitoring, logging, security and the database.
+Full diagram with all CIDRs: **[docs/architecture.md](docs/architecture.md)** (Mermaid, renders on GitHub).
 
-Click **Use this template** to create your own repository (public, so it works
-as a portfolio). Read your course's final-project assignment for the exact
-requirements and your personal variant.
-
-## What the app does
-
-- Stores **items** (title, description) in a relational database:
-  **PostgreSQL** or **MySQL**.
-- Stores **attachments** in object storage: a local folder, **Amazon S3** or
-  **Google Cloud Storage**.
-- Optionally records every write as an event in **ClickHouse** (analytics).
-- Exposes **health checks**, **Prometheus metrics** and **JSON logs**.
-- Has a **password policy checker** you can use in your security checks.
-
-## Run it locally (5 minutes)
-
-You need Docker with Compose.
-
-```bash
-cp .env.example .env            # edit the values; never commit .env
-docker compose up --build       # app + PostgreSQL
-curl localhost:8000/readyz      # {"ready":true,...}
-curl -X POST localhost:8000/api/items -H 'content-type: application/json' -d '{"title":"hello"}'
+```
+internet ─HTTPS─▶ ALB (2 AZ, ACM cert) ─30080─▶ k3s agents (ASG, 2 AZ) ─▶ Traefik ─▶ app pods (HPA 70 %)
+                                                     │                                 │
+                                   NAT instance ◀────┘                  TLS 5432 ──────┤
+                                                                                       ▼
+                               S3 (versioned, lifecycle, BPA) ◀─ pg_dump ─ PostgreSQL 17 primary (a) ══▶ replica (b)
 ```
 
-Other local setups:
+## My variant
 
-```bash
-# MySQL instead of PostgreSQL: switch DB_URL in .env to the mysql line, then
-docker compose --profile mysql up --build
-# ClickHouse analytics: uncomment CLICKHOUSE_URL in .env, then
-docker compose --profile clickhouse up --build
-# Prometheus (:9090) + Grafana (:3000, admin / GRAFANA_ADMIN_PASSWORD) with a ready dashboard
-docker compose --profile monitoring up --build
-# Port already taken on your machine? APP_PORT=8080 GRAFANA_PORT=3300 docker compose ...
+| Field | Value | Where it is applied |
+|---|---|---|
+| theme | Startup pitches | `APP_NAME="Startup Pitches"` in `k8s/app/10-configmap.yaml`, DB `pitches`, `db/sql/02_schema.sql` |
+| resource_prefix | `ci-renata-akhmetshina-8475` | every name + `Project` tag (`infra/versions.tf` default_tags) |
+| vpc_cidr | `10.25.0.0/16` | `infra/main.tf` locals -> 6 subnets `10.25.{0,1,10,11,20,21}.0/24` |
+| traffic_pattern | steady | one target-tracking policy (ASG 50 % CPU) + HPA, steady k6 test `scripts/loadtest.js` |
+| rpo / rto | 1 h / 30 min | pg_dump every 30 min + hourly snapshots + streaming replica; drills `scripts/db-*.sh` |
+| monthly_budget_usd | 25 | NAT instance instead of NAT GW, t3 sizes, `aws_budgets_budget` (real account) |
+| db_engine | postgresql | PostgreSQL 17 on Ubuntu 24.04 VMs (`infra/templates/postgres.sh`) |
+| clickhouse_required | no | `CLICKHOUSE_URL` not set |
+| cluster | k3s-on-autoscaled-vms | `infra/modules/cluster` (server + agent ASG) |
+| hpa_cpu_target | 70 | `k8s/app/50-hpa.yaml` |
+| password policy | min 13, symbol yes | credcheck in PostgreSQL, `PASSWORD_MIN_LENGTH=13`, `tests/test_variant.py` |
+| alert_cpu_pct / alert_5xx_per_min | 60 / 10 | `infra/modules/monitoring/main.tf` |
+| backup_retention_days | 7 | S3 lifecycle, snapshot cleanup, log retention |
+
+## Repository layout
+
+```
+app/                 FastAPI service (+ presigned downloads, variant password policy, ALB trace id)
+tests/               pytest incl. variant tests (policy, HPA target, Terraform password settings)
+db/sql/              roles (admin / app_rw / app_ro / replicator) and schema, run at DB bootstrap
+infra/
+  bootstrap/         S3 bucket for the Terraform state (run once)
+  modules/           network , security , nat , secrets , storage , registry , database ,
+                     cluster , alb , logging , monitoring
+  templates/         startup scripts: common, k3s server/agent, PostgreSQL, NAT
+  terraform.tfvars   my variant (no secrets)
+k8s/
+  app/               namespace (PSA restricted), ConfigMap, Deployment, Service, Ingress, HPA, PDB, NetworkPolicy
+  system/            Traefik as NodePort 30080
+  monitoring/        Prometheus, kube-state-metrics, Grafana (+dashboard JSON), Fluent Bit -> CloudWatch
+scripts/             deploy, rollback, tunnel, drills, restore, rotation, teardown
+docs/                architecture, ADRs, IAM least-privilege policies, runbook, evidence/
+.github/workflows/   ci.yml (gitleaks -> lint/test -> IaC -> build -> Trivy -> ECR -> deploy), rollback.yml
 ```
 
-Run the tests and the linter without Docker:
+## Deploy from scratch
 
 ```bash
-make venv && make test && make lint
+# 0. tools: terraform >= 1.10, aws CLI v2 + Session Manager plugin, kubectl, jq, gh, k6
+# 1. Learner Lab credentials in ~/.aws/credentials, then:
+terraform -chdir=infra/bootstrap init && terraform -chdir=infra/bootstrap apply   
+terraform -chdir=infra init && terraform -chdir=infra apply                       
+# 2. CI secrets + first deploy
+scripts/update-gh-lab-creds.sh && git push            # or Actions -> ci -> Run workflow
+# 3. use it
+terraform -chdir=infra output app_url
+source <(scripts/k8s-tunnel.sh) && kubectl -n pitches get pods -o wide
 ```
 
-## Configuration (environment variables)
+Teardown: `scripts/teardown.sh` (add `--all` to remove the state bucket too).
 
-Every setting is an environment variable. **Any secret can instead be read from
-a file**: set `NAME_FILE=/path/to/file` (this is how Kubernetes and Docker
-secrets are mounted).
+## Local development
+`cp .env.example .env && docker compose up --build` -> http://localhost:8000 (see the template docs below).
 
-| Variable | Required | Example / default | Meaning |
-|---|---|---|---|
-| `SECRET_KEY` | **yes** | 48 random chars | App secret. The app refuses to start if it's missing or shorter than 32 characters. |
-| `DB_URL` | **yes** | `postgresql+psycopg://app_rw:${DB_PASSWORD}@db:5432/campus` | Database. Use `mysql+pymysql://...` for MySQL. |
-| `DB_PASSWORD` | if `DB_URL` has `${DB_PASSWORD}` | from your secret manager | Filled into `DB_URL` and URL-encoded by the app. |
-| `CLICKHOUSE_URL` | no | `clickhouse://analytics:PW@clickhouse:8123/campus` | Enables the ClickHouse events table. |
-| `STORAGE_BACKEND` | no | `local` · `s3` · `gcs` | Where attachments go. |
-| `BUCKET` | for s3/gcs | `ivanov-230103-files` | Bucket name (or a folder for `local`). |
-| `APP_NAME` | no | `campus-app` | Shown on the home page. |
-| `APP_OWNER` | no | `Ivanov Ivan (230103001)` | **Put your name and ID here.** Shown on `/` and `/info`. |
-| `APP_VERSION`, `GIT_SHA` | no | set by your CI | Shown on `/info`; useful to prove which release is running. |
-| `LOG_LEVEL`, `LOG_FORMAT` | no | `INFO`, `json` | Logging. Keep JSON in production. |
-| `PASSWORD_MIN_LENGTH` | no | `12` | Used by the password checker. |
+## What I learned
+_(fill in: hardest problem, what you would do differently — see REPORT.md §14)_
 
-Cloud credentials are **not** configured here. boto3 (AWS) and
-google-cloud-storage (GCP) use their default credential chains: an instance
-role or service account in the cloud, `AWS_ENDPOINT_URL` for local emulators.
-Never put access keys in the image, the repo or `.env` files you commit.
+---
+<details><summary>Original template documentation (endpoints, env vars)</summary>
 
-## Endpoints
-
-| Method & path | What it does |
+| Variable | Meaning |
 |---|---|
-| `GET /` | HTML page with app name, owner, version and the host that served it |
-| `GET /info` | JSON: version, git sha, hostname, db engine, storage backend |
-| `GET /healthz` | Liveness: the process is up (no dependencies checked) |
-| `GET /readyz` | Readiness: database and storage reachable, else **503** |
-| `GET /metrics` | Prometheus: `http_requests_total`, `http_request_duration_seconds`, `items_total`, `db_up` |
-| `GET/POST /api/items` | List (with `limit`, `offset`) / create items |
-| `GET/PUT/DELETE /api/items/{id}` | Read / update / delete one item |
-| `POST/GET /api/items/{id}/attachment` | Upload / download a file (multipart field `file`, max 10 MB) |
-| `POST /api/admin/check-password` | `{"password": "..."}` → which policy rules pass |
+| `SECRET_KEY(_FILE)` | >= 32 chars, app refuses to start otherwise |
+| `DB_URL`, `DB_PASSWORD(_FILE)` | `postgresql+psycopg://app_rw:${DB_PASSWORD}@host:5432/pitches` |
+| `STORAGE_BACKEND`, `BUCKET` | `s3` + bucket name in the cloud |
+| `PRESIGN_EXPIRY_SECONDS` | lifetime of attachment download URLs (default 300) |
+| `PASSWORD_MIN_LENGTH`, `PASSWORD_REQUIRE_SYMBOL` | checker policy (13, yes) |
 
-Interactive API docs: `http://localhost:8000/docs`.
-
-## What's in the repo
-
-```
-app/                 the service (FastAPI, SQLAlchemy, prometheus-client)
-app/sql/             EXAMPLE least-privilege roles for PostgreSQL / MySQL, ClickHouse DDL
-tests/               pytest suite (uses SQLite, no services needed)
-Dockerfile           multi-stage, non-root, with HEALTHCHECK
-compose.yaml         LOCAL development only
-deploy/local/        Prometheus + Grafana config for the local monitoring profile
-.github/workflows/   ci.yml: lint + tests only
-```
-
-## What is deliberately left for you
-
-The template stops at "runs on my laptop". Your project adds, depending on your
-course and variant:
-
-- **Infrastructure as code** (Terraform) for your cloud: AWS **or** GCP.
-- **Networking**: your own VPC, subnets and firewall rules; the database is
-  never reachable from the internet.
-- **Orchestration**: Kubernetes manifests or a Helm chart (Deployment,
-  Service, Ingress, probes using `/healthz` and `/readyz`, resource limits,
-  autoscaling), or the platform your variant requires.
-- **Database**: your own PostgreSQL / MySQL (and ClickHouse if your variant
-  has it) with separate roles (`admin`, `app_rw`, `app_ro`), a password policy
-  and backups. Start from `app/sql/`, then harden it.
-- **Secrets**: a cloud secret manager (AWS Secrets Manager / SSM Parameter
-  Store, or GCP Secret Manager), delivered to the app as env vars or files.
-- **CI/CD**: extend `ci.yml` with image build, security checks (secret scan,
-  image scan, dependency audit, password policy), push to a registry, deploy
-  and rollback.
-- **Monitoring and logging**: scrape `/metrics`, dashboards, alert rules,
-  central collection of the JSON logs.
-
-Keep the app code mostly as it is: you're graded on how you build, ship, secure
-and run it, not on new features.
+| Endpoint | |
+|---|---|
+| `GET /healthz`, `GET /readyz` | liveness / readiness (DB + S3) |
+| `GET /metrics` | Prometheus metrics |
+| `GET/POST /api/items`, `GET/PUT/DELETE /api/items/{id}` | pitches CRUD |
+| `POST /api/items/{id}/attachment` | upload a pitch deck |
+| `GET /api/items/{id}/attachment-url` | presigned S3 URL (expires) |
+| `GET /api/items/{id}/attachment` | 307 redirect to the presigned URL |
+| `POST /api/admin/check-password` | password policy check |
+</details>

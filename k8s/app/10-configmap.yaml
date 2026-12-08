@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pitches-config
+  namespace: pitches
+data:
+  APP_NAME: "Startup Pitches"
+  APP_OWNER: "Renata Akhmetshina S23070342"
+  STORAGE_BACKEND: "s3"
+  BUCKET: "ci-renata-akhmetshina-8475-files"
+  AWS_REGION: "us-east-1"
+  AWS_DEFAULT_REGION: "us-east-1"
+  PRESIGN_EXPIRY_SECONDS: "300"
+  PASSWORD_MIN_LENGTH: "13"
+  PASSWORD_REQUIRE_SYMBOL: "yes"
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "json"

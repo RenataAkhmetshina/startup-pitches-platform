@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pitches
+  namespace: pitches
+  labels: { app: pitches }
+  annotations:
+    kubernetes.io/change-cause: "CHANGE_CAUSE_PLACEHOLDER"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels: { app: pitches }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0 # zero-downtime: a new pod must be Ready before an old one stops
+  template:
+    metadata:
+      labels: { app: pitches }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ecr-pull # built on the k3s server from the node role (ecr-pull-secret.timer)
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001 # the "app" user of the Dockerfile
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      # spread replicas over both zones (and over nodes inside a zone)
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway # keep serving during a zone-failure drill
+          labelSelector: { matchLabels: { app: pitches } }
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: pitches } }
+      # reschedule faster than the default 300 s when a node dies (self-healing demo)
+      tolerations:
+        - { key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+        - { key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 30 }
+      containers:
+        - name: app
+          image: IMAGE_PLACEHOLDER # replaced by scripts/deploy.sh with <ecr>/...:<git-sha>
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: pitches-config }
+            - configMapRef: { name: pitches-db } # DB_URL (primary or, after failover, replica)
+          env:
+            - { name: DB_PASSWORD_FILE, value: /run/secrets/app/db_password }
+            - { name: SECRET_KEY_FILE, value: /run/secrets/app/secret_key }
+            - { name: APP_VERSION, value: "VERSION_PLACEHOLDER" }
+            - { name: GIT_SHA, value: "GIT_SHA_PLACEHOLDER" }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              exec: { command: ["sleep", "5"] } # let Traefik drop the endpoint before shutdown
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets/app, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          secret:
+            secretName: app-secrets
+            defaultMode: 0400 # kubelet adds group-read for fsGroup 10001 -> only the app user/group can read
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }

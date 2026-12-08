@@ -6,12 +6,29 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  AWS_REGION: us-east-1
+  PREFIX: ci-renata-akhmetshina-8475
+  ECR_REPOSITORY: ci-renata-akhmetshina-8475/pitches-app
+
 jobs:
-  test:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole git history
+      - name: gitleaks (fails the build on any finding)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --redact --verbose --exit-code 1
+
+  lint-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,6 +37,110 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q
+      - run: pip install -r requirements-dev.txt pip-audit
+      - name: lint
+        run: ruff check . && ruff format --check .
+      - name: tests (incl. variant password-policy tests)
+        run: pytest -q
+      - name: dependency audit
+        run: pip-audit -r requirements.txt
+      - name: shellcheck
+        run: shellcheck -x -s bash scripts/*.sh infra/templates/*.sh
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+      - name: terraform validate
+        run: |
+          terraform -chdir=infra init -backend=false -input=false
+          terraform -chdir=infra validate
+      - name: install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+      - name: Trivy IaC scan (Terraform + Kubernetes manifests)
+        run: trivy config --severity CRITICAL,HIGH --exit-code 1 --ignorefile .trivyignore .
+      - name: Kubernetes manifests schema check
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary -ignore-missing-schemas -ignore-filename-pattern dashboards k8s/app k8s/monitoring k8s/system
+
+  build:
+    needs: [secret-scan, lint-test, iac]
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: build image
+        run: docker build -t "pitches-app:${{ steps.meta.outputs.tag }}" .
+      - name: install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+      - name: Trivy image scan (fail on CRITICAL)
+        run: trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 "pitches-app:${{ steps.meta.outputs.tag }}"
+      - name: Trivy image report (HIGH and MEDIUM, informational)
+        run: trivy image --severity HIGH,MEDIUM --exit-code 0 "pitches-app:${{ steps.meta.outputs.tag }}"
+      - name: AWS credentials (Learner Lab, short-lived)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: push to ECR (immutable tag = git SHA)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          IMAGE="$REGISTRY/$ECR_REPOSITORY:${{ steps.meta.outputs.tag }}"
+          docker tag "pitches-app:${{ steps.meta.outputs.tag }}" "$IMAGE"
+          docker push "$IMAGE"
+      - name: ECR scan-on-push results
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          aws ecr wait image-scan-complete --repository-name "$ECR_REPOSITORY" --image-id imageTag=${{ steps.meta.outputs.tag }}
+          aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" \
+            --image-id imageTag=${{ steps.meta.outputs.tag }} --query 'imageScanFindings.findingSeverityCounts'
+          CRIT=$(aws ecr describe-image-scan-findings --repository-name "$ECR_REPOSITORY" \
+            --image-id imageTag=${{ steps.meta.outputs.tag }} --query 'imageScanFindings.findingSeverityCounts.CRITICAL' --output text)
+          [ "$CRIT" = "None" ] || [ "$CRIT" = "0" ] || { echo "ECR found $CRIT CRITICAL"; exit 1; }
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: deploy-production # never two deploys at once
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/setup-kubectl@v4
+      - name: Session Manager plugin
+        run: |
+          curl -sSfLo /tmp/smp.deb https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb
+          sudo dpkg -i /tmp/smp.deb
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+      - name: generated passwords satisfy the variant policy
+        run: python scripts/check_password_policy.py
+      - name: deploy (rollout status gates on readiness; auto-undo on failure)
+        run: |
+          eval "$(scripts/k8s-tunnel.sh)"
+          scripts/deploy.sh "${{ needs.build.outputs.image_tag }}"
+      - name: smoke test through the ALB
+        run: |
+          ALB=$(aws elbv2 describe-load-balancers --names "$PREFIX-alb" --query 'LoadBalancers[0].DNSName' --output text)
+          for i in $(seq 1 30); do curl -skf "https://$ALB/readyz" && break; sleep 5; done
+          curl -sk "https://$ALB/info" | tee /tmp/info.json
+          grep -q "${{ needs.build.outputs.image_tag }}" /tmp/info.json

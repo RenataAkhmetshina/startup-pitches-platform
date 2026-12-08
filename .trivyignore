@@ -1,0 +1,12 @@
+# Accepted IaC findings (each one is in the report's security findings table with the reason).
+# Add an ID here ONLY after you have read the finding and written down why it is accepted.
+
+# Security group egress to 0.0.0.0/0: nodes/DB/NAT need outbound HTTPS (ECR, SSM, apt, S3).
+# Mitigation: private subnets, egress only via the NAT instance, S3 via gateway endpoint.
+AVD-AWS-0104
+
+# Ingress 0.0.0.0/0 on the ALB security group, ports 80/443 only: it is a public web app.
+AVD-AWS-0107
+
+# Public (internet-facing) load balancer: required, it is the only public entry point.
+AVD-AWS-0053

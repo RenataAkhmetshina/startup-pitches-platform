@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    project: ci-renata-akhmetshina-8475
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+  labels:
+    project: ci-renata-akhmetshina-8475
+    pod-security.kubernetes.io/enforce: privileged

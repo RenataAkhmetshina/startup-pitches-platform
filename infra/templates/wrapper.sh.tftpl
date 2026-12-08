@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+exec > >(tee -a /var/log/pitches-bootstrap.log) 2>&1
+echo "=== bootstrap start $(date -u +%FT%TZ)"
+
+%{ for k, v in vars ~}
+export ${k}='${v}'
+%{ endfor ~}
+
+${join("\n\n", scripts)}
+
+echo "=== bootstrap done $(date -u +%FT%TZ)"

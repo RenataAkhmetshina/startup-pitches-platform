@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: fluent-bit, namespace: logging }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: fluent-bit-read }
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: fluent-bit-read }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: fluent-bit-read }
+subjects:
+  - { kind: ServiceAccount, name: fluent-bit, namespace: logging }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: fluent-bit-config, namespace: logging }
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush         5
+        Log_Level     info
+        Parsers_File  /fluent-bit/parsers/parsers.conf
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/*_pitches_*.log
+        multiline.parser  cri
+        DB                /var/fluent-bit/state/flb_kube.db
+        Mem_Buf_Limit     5MB
+        Skip_Long_Lines   On
+        Refresh_Interval  10
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Kube_URL            https://kubernetes.default.svc:443
+        Merge_Log           On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        Labels              Off
+        Annotations         Off
+    [OUTPUT]
+        Name                cloudwatch_logs
+        Match               kube.*
+        region              us-east-1
+        log_group_name      /ci-renata-akhmetshina-8475/app
+        log_stream_prefix   pod-
+        auto_create_group   false
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: { name: fluent-bit, namespace: logging, labels: { app: fluent-bit } }
+spec:
+  selector: { matchLabels: { app: fluent-bit } }
+  template:
+    metadata: { labels: { app: fluent-bit } }
+    spec:
+      serviceAccountName: fluent-bit
+      tolerations: [{ operator: Exists }]
+      containers:
+        - name: fluent-bit
+          image: public.ecr.aws/aws-observability/aws-for-fluent-bit:stable
+          resources:
+            requests: { cpu: 20m, memory: 48Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - { name: config, mountPath: /fluent-bit/etc/fluent-bit.conf, subPath: fluent-bit.conf }
+            - { name: varlog, mountPath: /var/log, readOnly: true }
+            - { name: state, mountPath: /var/fluent-bit/state }
+      volumes:
+        - { name: config, configMap: { name: fluent-bit-config } }
+        - { name: varlog, hostPath: { path: /var/log } }
+        - { name: state, hostPath: { path: /var/lib/fluent-bit, type: DirectoryOrCreate } }
