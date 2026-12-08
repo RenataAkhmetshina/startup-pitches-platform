@@ -1,3 +1,6 @@
+# Ships the app pods' JSON logs to CloudWatch Logs (/ci-renata-akhmetshina-8475/app) using the
+# node's instance role (IMDSv2, hop limit 2). Merge_Log puts request_id, status, ... at the top
+# level so Logs Insights can filter on them.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: fluent-bit, namespace: logging }
@@ -62,6 +65,9 @@ spec:
     spec:
       serviceAccountName: fluent-bit
       tolerations: [{ operator: Exists }]
+      # runs as root only to read the node's /var/log (root-owned 0640 files); everything else is locked down
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: fluent-bit
           image: public.ecr.aws/aws-observability/aws-for-fluent-bit:stable
@@ -71,6 +77,7 @@ spec:
           securityContext:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
           volumeMounts:
             - { name: config, mountPath: /fluent-bit/etc/fluent-bit.conf, subPath: fluent-bit.conf }
             - { name: varlog, mountPath: /var/log, readOnly: true }

@@ -10,3 +10,16 @@ AVD-AWS-0107
 
 # Public (internet-facing) load balancer: required, it is the only public entry point.
 AVD-AWS-0053
+
+# Root block device "not encrypted" on aws_instance (server, DB): FALSE POSITIVE. The instances
+# are created from launch templates whose block_device_mappings set encrypted = true; Trivy does
+# not follow the launch template. Verified: aws ec2 describe-volumes shows Encrypted=true.
+AWS-0131
+
+# SNS topic without encryption: accepted. CloudWatch alarms cannot publish to a topic encrypted
+# with the AWS-managed key alias/aws/sns; a customer-managed KMS key ($1/month) would fix it.
+AWS-0095
+
+# ConfigMap "stores secrets": FALSE POSITIVE. The keys PASSWORD_MIN_LENGTH / PASSWORD_REQUIRE_SYMBOL
+# are the password *policy* (13, yes), not passwords. Real secrets are in the Secret app-secrets.
+KSV-0109
