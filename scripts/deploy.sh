@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Deploys everything in k8s/ to the cluster with image tag $1 (git SHA). Used by CI on every
+# merge to main and by hand. Fails (and rolls back) if the new pods do not become Ready.
 #   scripts/deploy.sh <git-sha>
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
@@ -17,6 +19,13 @@ kubectl apply -f k8s/app/00-namespace.yaml -f k8s/monitoring/00-namespaces.yaml
 
 log "2/5 secrets: SSM Parameter Store -> Kubernetes Secrets (values never printed)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT; chmod 700 "$TMP"
+# ECR pull secret, refreshed on every deploy (token valid 12 h). The server also refreshes it
+# every 6 h (ecr-pull-secret.timer); doing it here means a fresh cluster never starts without it.
+REGISTRY="${REPO_URL%%/*}"
+AUTH=$(printf 'AWS:%s' "$(aws ecr get-login-password)" | base64 -w0) REG="$REGISTRY" \
+  jq -n '{auths: {(env.REG): {auth: env.AUTH}}}' > "$TMP/dockerconfig.json"
+kubectl -n pitches create secret generic ecr-pull --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson="$TMP/dockerconfig.json" --dry-run=client -o yaml | kubectl apply -f -
 printf '%s' "$(ssm_get db/app_rw_password)" > "$TMP/db_password"
 printf '%s' "$(ssm_get app/secret_key)" > "$TMP/secret_key"
 printf '%s' "$(ssm_get grafana/admin_password)" > "$TMP/admin_password"
@@ -26,6 +35,7 @@ kubectl -n monitoring create secret generic grafana-admin \
   --from-file="$TMP/admin_password" --dry-run=client -o yaml | kubectl apply -f -
 rm -rf "$TMP"
 
+# DB endpoint lives in its own ConfigMap so a deploy never undoes a failover.
 if ! kubectl -n pitches get configmap pitches-db >/dev/null 2>&1; then
   kubectl -n pitches create configmap pitches-db \
     --from-literal=DB_URL="postgresql+psycopg://app_rw:\${DB_PASSWORD}@$DB_PRIMARY_IP:5432/pitches?sslmode=require&connect_timeout=3"
