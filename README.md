@@ -104,3 +104,5 @@ _(fill in: hardest problem, what you would do differently — see REPORT.md §14
 | `GET /api/items/{id}/attachment` | 307 redirect to the presigned URL |
 | `POST /api/admin/check-password` | password policy check |
 </details>
+
+<!-- rolling update demo -->
