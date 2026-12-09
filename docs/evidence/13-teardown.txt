@@ -1,0 +1,323 @@
+[0m[1mmodule.storage.terraform_data.files: Refreshing state... [id=a6d5ec85-e3f8-d39d-e278-5b3ac68675a8][0m
+[0m[1mmodule.storage.data.aws_elb_service_account.this: Reading...[0m[0m
+[0m[1mdata.aws_ami.al2023: Reading...[0m[0m
+[0m[1mmodule.storage.data.aws_elb_service_account.this: Read complete after 0s [id=127311923021][0m
+[0m[1mdata.aws_caller_identity.current: Reading...[0m[0m
+[0m[1mdata.aws_ami.ubuntu: Reading...[0m[0m
+[0m[1mdata.aws_caller_identity.current: Read complete after 0s [id=200092000570][0m
+[0m[1mdata.aws_ami.al2023: Read complete after 2s [id=ami-0f89c34c58de6af79][0m
+[0m[1mdata.aws_ami.ubuntu: Read complete after 2s [id=ami-0f3cf53976cd62294][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [31m-[0m destroy[0m
+
+Terraform will perform the following actions:
+
+[1m  # module.storage.terraform_data.files[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "terraform_data" "files" {
+      [31m-[0m[0m id     = "a6d5ec85-e3f8-d39d-e278-5b3ac68675a8" [90m-> null[0m[0m
+      [31m-[0m[0m input  = {
+          [31m-[0m[0m bucket = "ci-renata-akhmetshina-8475-files"
+          [31m-[0m[0m script = "/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh"
+        } [90m-> null[0m[0m
+      [31m-[0m[0m output = {
+          [31m-[0m[0m bucket = "ci-renata-akhmetshina-8475-files"
+          [31m-[0m[0m script = "/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh"
+        } [90m-> null[0m[0m
+    }
+
+[1mPlan:[0m [0m0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  [31m-[0m[0m agent_asg_name      = "ci-renata-akhmetshina-8475-k3s-agents" [90m-> null[0m[0m
+  [31m-[0m[0m bucket_name         = "ci-renata-akhmetshina-8475-files" [90m-> null[0m[0m
+  [31m-[0m[0m dashboard           = "https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards/dashboard/ci-renata-akhmetshina-8475-platform" [90m-> null[0m[0m
+  [31m-[0m[0m db_primary_ip       = "10.25.20.10" [90m-> null[0m[0m
+  [31m-[0m[0m db_replica_ip       = "10.25.21.10" [90m-> null[0m[0m
+  [31m-[0m[0m ssm_parameter_names = {
+      [31m-[0m[0m "app/secret_key"          = "/ci-renata-akhmetshina-8475/app/secret_key"
+      [31m-[0m[0m "db/admin_password"       = "/ci-renata-akhmetshina-8475/db/admin_password"
+      [31m-[0m[0m "db/app_ro_password"      = "/ci-renata-akhmetshina-8475/db/app_ro_password"
+      [31m-[0m[0m "db/app_rw_password"      = "/ci-renata-akhmetshina-8475/db/app_rw_password"
+      [31m-[0m[0m "db/replication_password" = "/ci-renata-akhmetshina-8475/db/replication_password"
+      [31m-[0m[0m "grafana/admin_password"  = "/ci-renata-akhmetshina-8475/grafana/admin_password"
+      [31m-[0m[0m "k3s/token"               = "/ci-renata-akhmetshina-8475/k3s/token"
+    } [90m-> null[0m[0m
+[0m[1mmodule.storage.terraform_data.files: Destroying... [id=a6d5ec85-e3f8-d39d-e278-5b3ac68675a8][0m[0m
+[0m[1mmodule.storage.terraform_data.files: Provisioning with 'local-exec'...[0m[0m
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "bash /home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh ci-renata-akhmetshina-8475-files"]
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m{
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "BucketArn": "arn:aws:s3:::ci-renata-akhmetshina-8475-files",
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "BucketRegion": "us-east-1",
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "AccessPointAlias": false
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m}
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh: line 12: /usr/local/bin/aws: Argument list too long
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mlocal-exec provisioner error[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with module.storage.terraform_data.files,
+[31m│[0m [0m  on modules/storage/main.tf line 24, in resource "terraform_data" "files":
+[31m│[0m [0m  24:   provisioner "local-exec" [4m{[0m[0m
+[31m│[0m [0m
+[31m│[0m [0mError running command 'bash
+[31m│[0m [0m/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh
+[31m│[0m [0mci-renata-akhmetshina-8475-files': exit status 126. Output: {
+[31m│[0m [0m    "BucketArn": "arn:aws:s3:::ci-renata-akhmetshina-8475-files",
+[31m│[0m [0m    "BucketRegion": "us-east-1",
+[31m│[0m [0m    "AccessPointAlias": false
+[31m│[0m [0m}
+[31m│[0m [0m/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh: line 12:
+[31m│[0m [0m/usr/local/bin/aws: Argument list too long
+[31m│[0m [0m
+[31m╵[0m[0m
+Releasing state lock. This may take a few moments...
+[0m[1mmodule.storage.terraform_data.files: Refreshing state... [id=a6d5ec85-e3f8-d39d-e278-5b3ac68675a8][0m
+[0m[1mdata.aws_caller_identity.current: Reading...[0m[0m
+[0m[1mdata.aws_ami.ubuntu: Reading...[0m[0m
+[0m[1mmodule.storage.data.aws_elb_service_account.this: Reading...[0m[0m
+[0m[1mdata.aws_ami.al2023: Reading...[0m[0m
+[0m[1mmodule.storage.data.aws_elb_service_account.this: Read complete after 0s [id=127311923021][0m
+[0m[1mdata.aws_caller_identity.current: Read complete after 0s [id=200092000570][0m
+[0m[1mdata.aws_ami.ubuntu: Read complete after 2s [id=ami-0f3cf53976cd62294][0m
+[0m[1mdata.aws_ami.al2023: Read complete after 2s [id=ami-0f89c34c58de6af79][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [31m-[0m destroy[0m
+
+Terraform will perform the following actions:
+
+[1m  # module.storage.terraform_data.files[0m will be [1m[31mdestroyed[0m
+[0m  [31m-[0m[0m resource "terraform_data" "files" {
+      [31m-[0m[0m id     = "a6d5ec85-e3f8-d39d-e278-5b3ac68675a8" [90m-> null[0m[0m
+      [31m-[0m[0m input  = {
+          [31m-[0m[0m bucket = "ci-renata-akhmetshina-8475-files"
+          [31m-[0m[0m script = "/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh"
+        } [90m-> null[0m[0m
+      [31m-[0m[0m output = {
+          [31m-[0m[0m bucket = "ci-renata-akhmetshina-8475-files"
+          [31m-[0m[0m script = "/home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh"
+        } [90m-> null[0m[0m
+    }
+
+[1mPlan:[0m [0m0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  [31m-[0m[0m agent_asg_name      = "ci-renata-akhmetshina-8475-k3s-agents" [90m-> null[0m[0m
+  [31m-[0m[0m bucket_name         = "ci-renata-akhmetshina-8475-files" [90m-> null[0m[0m
+  [31m-[0m[0m dashboard           = "https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#dashboards/dashboard/ci-renata-akhmetshina-8475-platform" [90m-> null[0m[0m
+  [31m-[0m[0m db_primary_ip       = "10.25.20.10" [90m-> null[0m[0m
+  [31m-[0m[0m db_replica_ip       = "10.25.21.10" [90m-> null[0m[0m
+  [31m-[0m[0m ssm_parameter_names = {
+      [31m-[0m[0m "app/secret_key"          = "/ci-renata-akhmetshina-8475/app/secret_key"
+      [31m-[0m[0m "db/admin_password"       = "/ci-renata-akhmetshina-8475/db/admin_password"
+      [31m-[0m[0m "db/app_ro_password"      = "/ci-renata-akhmetshina-8475/db/app_ro_password"
+      [31m-[0m[0m "db/app_rw_password"      = "/ci-renata-akhmetshina-8475/db/app_rw_password"
+      [31m-[0m[0m "db/replication_password" = "/ci-renata-akhmetshina-8475/db/replication_password"
+      [31m-[0m[0m "grafana/admin_password"  = "/ci-renata-akhmetshina-8475/grafana/admin_password"
+      [31m-[0m[0m "k3s/token"               = "/ci-renata-akhmetshina-8475/k3s/token"
+    } [90m-> null[0m[0m
+[0m[1mmodule.storage.terraform_data.files: Destroying... [id=a6d5ec85-e3f8-d39d-e278-5b3ac68675a8][0m[0m
+[0m[1mmodule.storage.terraform_data.files: Provisioning with 'local-exec'...[0m[0m
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "bash /home/user/startup-pitches-platform/scripts/s3-delete-bucket.sh ci-renata-akhmetshina-8475-files"]
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m{
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "BucketArn": "arn:aws:s3:::ci-renata-akhmetshina-8475-files",
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "BucketRegion": "us-east-1",
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m    "AccessPointAlias": false
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0m}
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0mdeleted 604 object versions...
+[0m[1mmodule.storage.terraform_data.files: Still destroying... [id=a6d5ec85-e3f8-d39d-e278-5b3ac68675a8, 00m10s elapsed][0m[0m
+[0m[1mmodule.storage.terraform_data.files (local-exec):[0m [0mdeleted bucket ci-renata-akhmetshina-8475-files
+[0m[1mmodule.storage.terraform_data.files: Destruction complete after 10s[0m
+Releasing state lock. This may take a few moments...
+[0m[1m[32m
+Destroy complete! Resources: 1 destroyed.[0m
+[14:54:02] terraform destroy took 21 s
+[14:54:04] deleting snapshot snap-03d3c033cc35779aa
+[14:54:06] deleting snapshot snap-0774ed93f2d33209b
+[14:54:07] deleting snapshot snap-079a0d305ca23ce64
+[14:54:09] deleting snapshot snap-06928dfa3ad6a9887
+[14:54:11] deleting snapshot snap-0643bdd73282330c2
+[14:54:13] deleting snapshot snap-06bc64c34fb17f592
+[14:54:15] deleting snapshot snap-079f4d80e76bc71ff
+[14:54:17] deleting snapshot snap-0e8a5b882abf32d16
+[14:54:19] deleting snapshot snap-06bb761e60c49ac84
+[14:54:21] deleting snapshot snap-0976c739464e6d4b5
+[14:54:23] deleting snapshot snap-011b74447750bf9ec
+[14:54:25] deleting snapshot snap-07782ce0799fbd581
+[14:54:26] deleting snapshot snap-026728c99ca32863d
+[14:54:28] deleting snapshot snap-0b12b862eab1bc922
+================ LEFTOVERS (should be empty) ================
+----------------------------------------------------------------------------------
+|                                  GetResources                                  |
++--------------------------------------------------------------------------------+
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0aeaf30f6104fb817               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-03dbaa58a7207306d               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0c891bcaf36a23c3e  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-079a0d305ca23ce64            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-059af0a2ca7ebc4c2               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0d7f7d36b9e2961b8               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-021895085992aaf40               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0d0ea57cc0541c74c               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0c3c38b738007620a               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0123f6cac54ec11d9  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0976c739464e6d4b5            |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-005c5c30c35d4f555               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-06865a31e14aa83dc               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0be9b4913cf4858f6  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-094fc0f9eb18a01fd  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-02cae4a41bbdc1056               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-077ae22085df8f918               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-028fae088b65e898a               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e1093181d4bb6ed5               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-047f058c1824e0b87               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-021ff4b736da970a4  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0641175697c88ecf8  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-004695881a2bb7ea9               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-03f36bd3581eed604  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0dfec62d88fb44c04               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0688aaadd4aa02fb7               |
+|  arn:aws:s3:::ci-renata-akhmetshina-8475-tfstate                               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-03b6a243372f93efd  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-069705b380aa67d43  |
+|  arn:aws:ec2:us-east-1:200092000570:vpc-flow-log/fl-025bbf6f41d164aec          |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0f09625064b66cfde               |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06928dfa3ad6a9887            |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0a307d0e1c064bbfb               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-017ecc4194346f0f7               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group/sg-07f9b06b6a2befc34        |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-011b74447750bf9ec            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-079f4d80e76bc71ff            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0da1b43bfaf1ebb56               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e659be8487a0ea33               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0b53dcdb06999379b               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-082caf64be8fdce5f  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0e8a5b882abf32d16            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-07782ce0799fbd581            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-03d3c033cc35779aa            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0cf895ba369c6aa83               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0ac5c0f3f743e402d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-04b641328165ecd32               |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0643bdd73282330c2            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06bc64c34fb17f592            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0774ed93f2d33209b            |
+|  arn:aws:ec2:us-east-1:200092000570:vpc-endpoint/vpce-0fb0923c9729dd5cc        |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0e3f1c4ea63eacc7d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-07b74bc132bfc0744               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-08df64052ab5c468d  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-09e597b7794f652ac  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-026728c99ca32863d            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06bb761e60c49ac84            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0389c0311ebf74d01               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e0a490685a7c3c1b               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0b8f68db46ececd15               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-04804b596ed38e18d               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-02c65e72842240d38               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-01fa8aaac497e1f60               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-023b01397c34a0e11               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0356ad81ca7050a58  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-07ee50e80b444a225               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-04de3a3e431b2cb0d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-07871aba6e797387e               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-06b347bfa13e94021               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-02a5a250c69888761  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0b12b862eab1bc922            |
++--------------------------------------------------------------------------------+
+screenshot this output + the EC2 / VPC / S3 consoles for the report
+
+[0m[1m[32mNo changes.[0m[1m No objects need to be destroyed.[0m
+
+[0mEither you have not created any objects yet or the existing objects were
+already deleted outside of Terraform.
+Releasing state lock. This may take a few moments...
+[0m[1m[32m
+Destroy complete! Resources: 0 destroyed.[0m
+[14:55:41] terraform destroy took 6 s
+[14:55:43] emptying and deleting ci-renata-akhmetshina-8475-tfstate (all versions)
+================ LEFTOVERS (should be empty) ================
+----------------------------------------------------------------------------------
+|                                  GetResources                                  |
++--------------------------------------------------------------------------------+
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0aeaf30f6104fb817               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-03dbaa58a7207306d               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0c891bcaf36a23c3e  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-079a0d305ca23ce64            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-059af0a2ca7ebc4c2               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0d7f7d36b9e2961b8               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-021895085992aaf40               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0d0ea57cc0541c74c               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0c3c38b738007620a               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0123f6cac54ec11d9  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0976c739464e6d4b5            |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-005c5c30c35d4f555               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-06865a31e14aa83dc               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0be9b4913cf4858f6  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-094fc0f9eb18a01fd  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-02cae4a41bbdc1056               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-077ae22085df8f918               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-028fae088b65e898a               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e1093181d4bb6ed5               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-047f058c1824e0b87               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-021ff4b736da970a4  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0641175697c88ecf8  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-004695881a2bb7ea9               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-03f36bd3581eed604  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0dfec62d88fb44c04               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0688aaadd4aa02fb7               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-03b6a243372f93efd  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-069705b380aa67d43  |
+|  arn:aws:ec2:us-east-1:200092000570:vpc-flow-log/fl-025bbf6f41d164aec          |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0f09625064b66cfde               |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06928dfa3ad6a9887            |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0a307d0e1c064bbfb               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-017ecc4194346f0f7               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group/sg-07f9b06b6a2befc34        |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-011b74447750bf9ec            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-079f4d80e76bc71ff            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0da1b43bfaf1ebb56               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e659be8487a0ea33               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0b53dcdb06999379b               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-082caf64be8fdce5f  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0e8a5b882abf32d16            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-07782ce0799fbd581            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-03d3c033cc35779aa            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0cf895ba369c6aa83               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0ac5c0f3f743e402d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-04b641328165ecd32               |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0643bdd73282330c2            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06bc64c34fb17f592            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0774ed93f2d33209b            |
+|  arn:aws:ec2:us-east-1:200092000570:vpc-endpoint/vpce-0fb0923c9729dd5cc        |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-0e3f1c4ea63eacc7d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-07b74bc132bfc0744               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-08df64052ab5c468d  |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-09e597b7794f652ac  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-026728c99ca32863d            |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-06bb761e60c49ac84            |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0389c0311ebf74d01               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0e0a490685a7c3c1b               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-0b8f68db46ececd15               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-04804b596ed38e18d               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-02c65e72842240d38               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-01fa8aaac497e1f60               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-023b01397c34a0e11               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-0356ad81ca7050a58  |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-07ee50e80b444a225               |
+|  arn:aws:ec2:us-east-1:200092000570:volume/vol-04de3a3e431b2cb0d               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-07871aba6e797387e               |
+|  arn:aws:ec2:us-east-1:200092000570:instance/i-06b347bfa13e94021               |
+|  arn:aws:ec2:us-east-1:200092000570:security-group-rule/sgr-02a5a250c69888761  |
+|  arn:aws:ec2:us-east-1:200092000570:snapshot/snap-0b12b862eab1bc922            |
++--------------------------------------------------------------------------------+
+screenshot this output + the EC2 / VPC / S3 consoles for the report
+== real state check Wed Dec  9 14:56:21 UTC 2026 ==
+-- running/stopped instances:
+-- volumes:
+-- snapshots:
+-- project VPCs:
+-- load balancers:
+-- elastic IPs:
+-- ECR:
+-- S3:
+-- log groups:
