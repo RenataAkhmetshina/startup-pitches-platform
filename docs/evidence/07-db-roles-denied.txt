@@ -1,0 +1,30 @@
+== roles
+                              List of roles
+ Role name  |                         Attributes                         
+------------+------------------------------------------------------------
+ admin      | Create role
+ app_ro     | 10 connections
+ app_rw     | 50 connections
+ postgres   | Superuser, Create role, Create DB, Replication, Bypass RLS
+ replicator | Replication                                               +
+            | 5 connections
+
+== app_rw: CREATE TABLE (expected: permission denied)
+psql: error: connection to server at "10.25.20.10", port 5432 failed: FATAL:  no pg_hba.conf entry for host "10.25.20.10", user "app_rw", database "pitches", SSL encryption
+== app_rw: DROP TABLE (expected: must be owner)
+psql: error: connection to server at "10.25.20.10", port 5432 failed: FATAL:  no pg_hba.conf entry for host "10.25.20.10", user "app_rw", database "pitches", SSL encryption
+== app_rw: SELECT (expected: works)
+psql: error: connection to server at "10.25.20.10", port 5432 failed: FATAL:  no pg_hba.conf entry for host "10.25.20.10", user "app_rw", database "pitches", SSL encryption
+== app_ro: INSERT (expected: permission denied)
+ERROR:  permission denied for table items
+== credcheck: weak passwords (expected: rejected)
+ERROR:  password length should match the configured credcheck.password_min_length (13)
+ERROR:  password does not contain the configured credcheck.password_min_special characters (1)
+== replication
+-[ RECORD 1 ]------------
+client_addr | 10.25.21.10
+state       | streaming
+sync_state  | async
+replay_lag  | 
+
+	

@@ -1,0 +1,12 @@
+-------------------------------------------------------------------------
+|                          DescribeParameters                           |
++-------------------------------------------------------+---------------+
+|  /ci-renata-akhmetshina-8475/app/secret_key           |  SecureString |
+|  /ci-renata-akhmetshina-8475/db/admin_password        |  SecureString |
+|  /ci-renata-akhmetshina-8475/db/app_ro_password       |  SecureString |
+|  /ci-renata-akhmetshina-8475/db/app_rw_password       |  SecureString |
+|  /ci-renata-akhmetshina-8475/db/replication_password  |  SecureString |
+|  /ci-renata-akhmetshina-8475/grafana/admin_password   |  SecureString |
+|  /ci-renata-akhmetshina-8475/k3s/kubeconfig           |  SecureString |
+|  /ci-renata-akhmetshina-8475/k3s/token                |  SecureString |
++-------------------------------------------------------+---------------+

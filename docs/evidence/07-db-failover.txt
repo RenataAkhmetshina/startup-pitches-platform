@@ -1,0 +1,51 @@
+[19:37:57] replication state before the drill:
+-[ RECORD 1 ]------------
+client_addr | 10.25.21.10
+state       | streaming
+sync_state  | async
+replay_lag  | 
+
+	
+[19:38:06] marker item id=8902
+[19:38:09] probe started (pid 136775) -> /tmp/failover-probe-1796758677.log
+[19:38:09] T0: stopping the primary i-0be0dced70e2db440 (simulated failure)
+[19:38:12] promoting the replica i-07b4e7e6c27381d93
+t
+	
+[19:38:22] switching the app to 10.25.21.10
+configmap/pitches-db patched
+deployment.apps/pitches restarted
+Waiting for deployment "pitches" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "pitches" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "pitches" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "pitches" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "pitches" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pitches" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pitches" rollout to finish: 1 old replicas are pending termination...
+deployment "pitches" successfully rolled out
+[19:38:43] probe: 27 requests, 16 failed (non-2xx)
+  failed at 19:38:12 UTC, code 500
+  failed at 19:38:13 UTC, code 500
+  failed at 19:38:16 UTC, code 500
+  failed at 19:38:18 UTC, code 500
+  failed at 19:38:19 UTC, code 500
+  failed at 19:38:20 UTC, code 500
+  failed at 19:38:21 UTC, code 500
+  failed at 19:38:25 UTC, code 500
+  failed at 19:38:26 UTC, code 503
+  failed at 19:38:27 UTC, code 503
+  failed at 19:38:28 UTC, code 503
+  failed at 19:38:29 UTC, code 503
+  failed at 19:38:30 UTC, code 503
+  failed at 19:38:31 UTC, code 503
+  failed at 19:38:32 UTC, code 503
+  failed at 19:38:33 UTC, code 503
+================ FAILOVER RESULT ================
+primary stopped at        : 19:38:09 UTC
+replica promoted after    : 13 s
+writes possible again after: 34 s   (RTO target: 30 min = 1800 s)
+marker item 8902 after failover: HTTP 200  (200 = no data loss, RPO target 1 h)
+probe log: /tmp/failover-probe-1796758677.log
+=================================================
+NOTE: the old primary is stopped and now stale. To get back to primary(a)+replica(b):
+  see docs/RUNBOOK.md 'After the failover drill'.

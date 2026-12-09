@@ -1,0 +1,5 @@
+destroy start 20:06:12 UTC
+destroy end 20:08:50 UTC
+apply start 20:09:17 UTC
+apply end 20:13:12 UTC
+site ready 20:22:08 UTC

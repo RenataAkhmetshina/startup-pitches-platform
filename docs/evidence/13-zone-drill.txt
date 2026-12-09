@@ -1,0 +1,35 @@
+NAME                                    STATUS   ROLES                  AGE    VERSION         ZONE
+agent-i-0bbd31da5edd6b474               Ready    <none>                 4m3s   v1.33.13+k3s2   us-east-1a
+agent-i-0f91fac833207ae2a               Ready    <none>                 142m   v1.33.13+k3s2   us-east-1b
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   156m   v1.33.13+k3s2   us-east-1a
+NAME                       READY   STATUS    RESTARTS   AGE     IP           NODE                                    NOMINATED NODE   READINESS GATES
+pitches-58657f98c9-qrn9q   1/1     Running   0          5m36s   10.42.2.14   agent-i-0f91fac833207ae2a               <none>           <none>
+pitches-58657f98c9-s4qcd   1/1     Running   0          4m33s   10.42.0.15   ci-renata-akhmetshina-8475-k3s-server   <none>           <none>
+[19:27:01] probe started (pid 133950) -> /tmp/zone-drill-1796758017.log
+[19:27:12] taking zone us-east-1b out: node/agent-i-0f91fac833207ae2a
+node/agent-i-0f91fac833207ae2a cordoned
+node/agent-i-0f91fac833207ae2a already cordoned
+Warning: ignoring DaemonSet-managed Pods: logging/fluent-bit-v4m7z
+evicting pod pitches/pitches-58657f98c9-qrn9q
+evicting pod monitoring/kube-state-metrics-76fcd547fc-4qxdr
+evicting pod kube-system/traefik-5658b49fdf-4dbfh
+evicting pod monitoring/prometheus-6cb867cb84-78t2n
+pod/prometheus-6cb867cb84-78t2n evicted
+pod/kube-state-metrics-76fcd547fc-4qxdr evicted
+pod/traefik-5658b49fdf-4dbfh evicted
+pod/pitches-58657f98c9-qrn9q evicted
+node/agent-i-0f91fac833207ae2a drained
+Waiting for deployment "pitches" rollout to finish: 1 of 2 updated replicas are available...
+deployment "pitches" successfully rolled out
+[19:27:38] zone us-east-1b drained in 26 s; serving from the other zone for 60 s
+NAME                       READY   STATUS    RESTARTS   AGE     IP           NODE                                    NOMINATED NODE   READINESS GATES
+pitches-58657f98c9-s4qcd   1/1     Running   0          6m16s   10.42.0.15   ci-renata-akhmetshina-8475-k3s-server   <none>           <none>
+pitches-58657f98c9-xslj5   1/1     Running   0          86s     10.42.3.3    agent-i-0bbd31da5edd6b474               <none>           <none>
+[19:28:42] probe: 88 requests, 0 failed (non-2xx)
+[19:28:42] bringing the zone back
+node/agent-i-0f91fac833207ae2a uncordoned
+NAME                                    STATUS   ROLES                  AGE     VERSION         ZONE
+agent-i-0bbd31da5edd6b474               Ready    <none>                 5m49s   v1.33.13+k3s2   us-east-1a
+agent-i-0f91fac833207ae2a               Ready    <none>                 143m    v1.33.13+k3s2   us-east-1b
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   158m    v1.33.13+k3s2   us-east-1a
+Pods do not move back by themselves; to rebalance: kubectl -n pitches rollout restart deploy/pitches

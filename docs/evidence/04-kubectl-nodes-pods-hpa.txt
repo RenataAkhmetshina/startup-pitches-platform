@@ -1,0 +1,32 @@
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl version --client || { curl -sSLo /tmp/kubectl "https://dl.k8s.io/release/$(curl -sL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" && sudo install -m 0755 /tmp/kubectl /usr/local/bin/kubectl; }
+Client Version: v1.37.3
+Kustomize Version: v5.8.1
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ source <(scripts/k8s-tunnel.sh)
+[16:07:41] opening SSM port-forward to i-0264e4a14fe5f6908
+NAME                                    STATUS   ROLES                  AGE   VERSION         ZONE
+agent-i-034b7f0619569faea               Ready    <none>                 60m   v1.33.13+k3s2   us-east-1b
+agent-i-0663ceb34f44c1179               Ready    <none>                 60m   v1.33.13+k3s2   us-east-1a
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   60m   v1.33.13+k3s2   us-east-1a
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl get nodes -L topology.kubernetes.io/zone
+NAME                                    STATUS   ROLES                  AGE   VERSION         ZONE
+agent-i-034b7f0619569faea               Ready    <none>                 60m   v1.33.13+k3s2   us-east-1b
+agent-i-0663ceb34f44c1179               Ready    <none>                 60m   v1.33.13+k3s2   us-east-1a
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   60m   v1.33.13+k3s2   us-east-1a
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl -n pitches get pods -o wide
+NAME                       READY   STATUS    RESTARTS   AGE     IP          NODE                                    NOMINATED NODE   READINESS GATES
+pitches-64cb5ffd54-jd2hc   1/1     Running   0          5m38s   10.42.1.7   ci-renata-akhmetshina-8475-k3s-server   <none>           <none>
+pitches-64cb5ffd54-vrhhv   1/1     Running   0          5m53s   10.42.2.4   agent-i-0663ceb34f44c1179               <none>           <none>
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl -n pitches get hpa
+NAME      REFERENCE            TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+pitches   Deployment/pitches   cpu: 7%/70%   2         8         2          36m
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl -n monitoring get pods
+NAME                                  READY   STATUS    RESTARTS   AGE
+grafana-7fd6858fd9-dghg8              1/1     Running   0          5m30s
+kube-state-metrics-76fcd547fc-wk6zh   1/1     Running   0          5m30s
+prometheus-6cb867cb84-9vl2d           1/1     Running   0          5m31s
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl -n logging get pods
+NAME               READY   STATUS    RESTARTS   AGE
+fluent-bit-dssld   1/1     Running   0          5m32s
+fluent-bit-hlbgn   1/1     Running   0          5m32s
+fluent-bit-tl4hr   1/1     Running   0          5m32s
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$

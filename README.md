@@ -72,7 +72,7 @@ terraform -chdir=infra init && terraform -chdir=infra apply
 scripts/update-gh-lab-creds.sh && git push            # or Actions -> ci -> Run workflow
 # 3. use it
 terraform -chdir=infra output app_url
-source <(scripts/k8s-tunnel.sh) && kubectl -n pitches get pods -o wide
+scripts/k8s-tunnel.sh && export KUBECONFIG=~/.kube/pitches.yaml && kubectl -n pitches get pods -o wide
 ```
 
 Teardown: `scripts/teardown.sh` (add `--all` to remove the state bucket too).
@@ -81,7 +81,18 @@ Teardown: `scripts/teardown.sh` (add `--all` to remove the state bucket too).
 `cp .env.example .env && docker compose up --build` -> http://localhost:8000 (see the template docs below).
 
 ## What I learned
-_(fill in: hardest problem, what you would do differently — see REPORT.md §14)_
+- **Read the boot log first.** My hardest problem (no internet on private servers) was an
+  out-of-memory kill of `dnf` on a t3.nano NAT instance - visible only in its boot log.
+- **Learner Lab limits are real constraints.** SCPs blocked S3 object-lock reads, ASG instance
+  refresh and Tag Editor; I worked around them in code instead of clicking in the console.
+- **Always read `terraform plan`.** A launch-template change silently replaced my k3s server;
+  `lifecycle { ignore_changes }` on fixed-IP servers fixed it.
+- **Self-hosting a database means owning everything RDS hides:** backups, restore tests,
+  failover, password policy, monitoring.
+- **Measure, don't assume.** Probes during the rolling update, zone drill and failover gave real
+  numbers (0 errors / 0 failed / 34 s RTO) instead of "should work".
+- **Next time:** Patroni (or RDS) for automatic failover, a real domain for a trusted TLS
+  certificate, and a separate identity per pod instead of the shared node role.
 
 ---
 <details><summary>Original template documentation (endpoints, env vars)</summary>
@@ -104,5 +115,3 @@ _(fill in: hardest problem, what you would do differently — see REPORT.md §14
 | `GET /api/items/{id}/attachment` | 307 redirect to the presigned URL |
 | `POST /api/admin/check-password` | password policy check |
 </details>
-
-<!-- rolling update demo -->

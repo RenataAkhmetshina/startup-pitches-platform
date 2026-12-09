@@ -1,0 +1,12 @@
+{
+  "title": "NovaGrid",
+  "description": "Pitch deck: P2P energy trading for apartment blocks",
+  "id": 5,
+  "created_at": "2026-12-08T17:34:48.027223",
+  "attachment_name": "deck.pdf"
+}
+presigned URL (expires in 300 s): https://ci-renata-akhmetshina-8475-files.s3.amazonaws.com/items/5/ef3187ff209344aa98172dbcc59c0344?X-Amz-...(signature)
+now        -> HTTP 200
+[17:34:50] waiting 310 s for the URL to expire...
+after 310 s -> HTTP 403 (403 = expired)
+<Message>Request has expired

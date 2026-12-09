@@ -1,0 +1,9 @@
+[19:30:38] running restore test on i-0be0dced70e2db440
+================ RESTORE RESULT ================
+backup file      : pitches-20261208T190002Z.dump
+rows restored    : 7162 (live database now: 8901)
+newest restored  : 2026-12-08 19:00:02.766917
+restore duration : 3.390 s   (RTO target 1800 s)
+================================================
+	NOTICE:  database "pitches_restore_test" does not exist, skipping
+

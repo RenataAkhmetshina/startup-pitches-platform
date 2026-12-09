@@ -1,0 +1,117 @@
+== versioning
+{
+    "Status": "Enabled"
+}
+== encryption
+{
+    "ServerSideEncryptionConfiguration": {
+        "Rules": [
+            {
+                "ApplyServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "AES256"
+                },
+                "BucketKeyEnabled": true,
+                "BlockedEncryptionTypes": {
+                    "EncryptionType": [
+                        "SSE-C"
+                    ]
+                }
+            }
+        ]
+    }
+}
+== public access
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+== lifecycle
+{
+    "TransitionDefaultMinimumObjectSize": "all_storage_classes_128K",
+    "Rules": [
+        {
+            "ID": "attachments-to-ia",
+            "Filter": {
+                "Prefix": "items/"
+            },
+            "Status": "Enabled",
+            "Transitions": [
+                {
+                    "Days": 30,
+                    "StorageClass": "STANDARD_IA"
+                }
+            ],
+            "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 7
+            }
+        },
+        {
+            "Expiration": {
+                "Days": 7
+            },
+            "ID": "backups-retention",
+            "Filter": {
+                "Prefix": "backups/"
+            },
+            "Status": "Enabled",
+            "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 1
+            }
+        },
+        {
+            "Expiration": {
+                "Days": 7
+            },
+            "ID": "alb-logs-retention",
+            "Filter": {
+                "Prefix": "alb-logs/"
+            },
+            "Status": "Enabled",
+            "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 1
+            }
+        },
+        {
+            "Expiration": {
+                "Days": 7
+            },
+            "ID": "vpc-flow-logs-retention",
+            "Filter": {
+                "Prefix": "vpc-flow-logs/"
+            },
+            "Status": "Enabled",
+            "NoncurrentVersionExpiration": {
+                "NoncurrentDays": 1
+            }
+        },
+        {
+            "ID": "abort-multipart",
+            "Filter": {
+                "Prefix": ""
+            },
+            "Status": "Enabled",
+            "AbortIncompleteMultipartUpload": {
+                "DaysAfterInitiation": 1
+            }
+        }
+    ]
+}
+== backups (pg_dump every 30 min)
+2026-12-08 20:00:30       4812 pitches-20261208T150028Z.dump
+2026-12-08 20:30:05       4812 pitches-20261208T153003Z.dump
+2026-12-08 21:00:31       4812 pitches-20261208T160028Z.dump
+2026-12-08 21:30:30       4925 pitches-20261208T163028Z.dump
+2026-12-08 22:00:48       4925 pitches-20261208T170045Z.dump
+2026-12-08 22:30:47       4925 pitches-20261208T173044Z.dump
+== EBS snapshots (hourly)
+-----------------------------------------------------------------------------------
+|                                DescribeSnapshots                                |
++-----------------------------------+--------------------------+-----+------------+
+|  2026-12-08T17:00:49.253000+00:00 |  snap-0976c739464e6d4b5  |  10 |  completed |
+|  2026-12-08T16:00:33.067000+00:00 |  snap-011b74447750bf9ec  |  10 |  completed |
+|  2026-12-08T15:00:31.873000+00:00 |  snap-026728c99ca32863d  |  10 |  completed |
++-----------------------------------+--------------------------+-----+------------+

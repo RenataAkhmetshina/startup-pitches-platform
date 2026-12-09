@@ -1,0 +1,31 @@
+● k3s.service - Lightweight Kubernetes
+     Loaded: loaded (/etc/systemd/system/k3s.service; enabled; preset: enabled)
+     Active: active (running) since Tue 2026-12-08 15:07:28 UTC; 1h 33min ago
+       Docs: https://k3s.io
+    Process: 16472 ExecStartPre=/sbin/modprobe br_netfilter (code=exited, status=0/SUCCESS)
+    Process: 16473 ExecStartPre=/sbin/modprobe overlay (code=exited, status=0/SUCCESS)
+
+-r-------- 1 root root 48 Dec  8 13:48 /etc/rancher/k3s/cluster-token
+
+inactive
+
+Netid State  Recv-Q Send-Q    Local Address:Port  Peer Address:PortProcess                                   
+udp   UNCONN 0      0            127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=16))
+udp   UNCONN 0      0         127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=14))
+udp   UNCONN 0      0      10.25.10.10%ens5:68         0.0.0.0:*    users:(("systemd-network",pid=476,fd=23))
+udp   UNCONN 0      0               0.0.0.0:8472       0.0.0.0:*                                             
+udp   UNCONN 0      0             127.0.0.1:323        0.0.0.0:*    users:(("chronyd",pid=621,fd=5))         
+udp   UNCONN 0      0                 [::1]:323           [::]:*    users:(("chronyd",pid=621,fd=6))         
+tcp   LISTEN 0      4096          127.0.0.1:6444       0.0.0.0:*    users:(("k3s-server",pid=16477,fd=29))   
+tcp   LISTEN 0      4096         127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=17))
+tcp   LISTEN 0      4096          127.0.0.1:10258      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=207))  
+tcp   LISTEN 0      4096          127.0.0.1:10259      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=214))  
+tcp   LISTEN 0      4096          127.0.0.1:10256      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=190))  
+tcp   LISTEN 0      4096          127.0.0.1:10257      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=150))  
+tcp   LISTEN 0      4096          127.0.0.1:10248      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=172))  
+tcp   LISTEN 0      4096          127.0.0.1:10249      0.0.0.0:*    users:(("k3s-server",pid=16477,fd=196))  
+tcp   LISTEN 0      4096      127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=329,fd=15))
+tcp   LISTEN 0      4096          127.0.0.1:10010      0.0.0.0:*    users:(("containerd",pid=16493,fd=14))   
+tcp   LISTEN 0      4096                  *:10250            *:*    users:(("k3s-server",pid=16477,fd=177))  
+tcp   LISTEN 0      4096                  *:6443             *:*    users:(("k3s-server",pid=16477,fd=12))   
+	

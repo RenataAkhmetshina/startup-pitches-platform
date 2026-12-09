@@ -1,0 +1,6 @@
+connected as app_rw
+SELECT count(*) FROM items     -> OK [(4,)]
+CREATE TABLE hacker(id int)    -> InsufficientPrivilege: permission denied for schema public
+LINE 1: CREATE TABLE hacker(id int)
+                     ^
+DROP TABLE items               -> InsufficientPrivilege: must be owner of table items

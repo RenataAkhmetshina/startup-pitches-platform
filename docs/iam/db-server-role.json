@@ -1,0 +1,128 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadDbSecrets",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": [
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/ci-renata-akhmetshina-8475/db/admin_password",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/ci-renata-akhmetshina-8475/db/app_rw_password",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/ci-renata-akhmetshina-8475/db/app_ro_password",
+        "arn:aws:ssm:us-east-1:ACCOUNT_ID:parameter/ci-renata-akhmetshina-8475/db/replication_password"
+      ]
+    },
+    {
+      "Sid": "DecryptSsmSecureStrings",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "arn:aws:kms:us-east-1:ACCOUNT_ID:alias/aws/ssm",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ssm.us-east-1.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "BootstrapSql",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::ci-renata-akhmetshina-8475-files/bootstrap/sql/*"
+    },
+    {
+      "Sid": "Backups",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::ci-renata-akhmetshina-8475-files/backups/postgres/*"
+    },
+    {
+      "Sid": "ListBackups",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::ci-renata-akhmetshina-8475-files",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "backups/postgres/*",
+            "bootstrap/sql/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "FindOwnDataVolume",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeVolumes",
+        "ec2:DescribeSnapshots",
+        "ec2:DescribeInstances",
+        "ec2:DescribeTags"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SnapshotOwnVolume",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSnapshot",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:ACCOUNT_ID:volume/*",
+        "arn:aws:ec2:us-east-1::snapshot/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "ci-renata-akhmetshina-8475"
+        }
+      }
+    },
+    {
+      "Sid": "TagNewSnapshots",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:us-east-1::snapshot/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": "CreateSnapshot"
+        }
+      }
+    },
+    {
+      "Sid": "DeleteOwnSnapshots",
+      "Effect": "Allow",
+      "Action": "ec2:DeleteSnapshot",
+      "Resource": "arn:aws:ec2:us-east-1::snapshot/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/CreatedBy": "ebs-snapshot.sh",
+          "aws:ResourceTag/Project": "ci-renata-akhmetshina-8475"
+        }
+      }
+    },
+    {
+      "Sid": "DbMetrics",
+      "Effect": "Allow",
+      "Action": "cloudwatch:PutMetricData",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "cloudwatch:namespace": [
+            "ci-renata-akhmetshina-8475/Postgres",
+            "CWAgent"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ShipDbLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:ACCOUNT_ID:log-group:/ci-renata-akhmetshina-8475/db:*"
+    }
+  ]
+}

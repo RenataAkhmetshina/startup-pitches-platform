@@ -1,0 +1,13 @@
+NAME                                    STATUS   ROLES                  AGE    VERSION
+agent-i-089e7bee5332442fd               Ready    <none>                 107m   v1.33.13+k3s2
+agent-i-0f91fac833207ae2a               Ready    <none>                 107m   v1.33.13+k3s2
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   122m   v1.33.13+k3s2
+agent-i-089e7bee5332442fd               Ready    <none>                 110m   v1.33.13+k3s2
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   125m   v1.33.13+k3s2
+agent-i-0f91fac833207ae2a               Ready    <none>                 111m   v1.33.13+k3s2
+agent-i-089e7bee5332442fd               Ready    <none>                 115m   v1.33.13+k3s2
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   130m   v1.33.13+k3s2
+agent-i-0f91fac833207ae2a               Ready    <none>                 116m   v1.33.13+k3s2
+agent-i-089e7bee5332442fd               Ready    <none>                 120m   v1.33.13+k3s2
+ci-renata-akhmetshina-8475-k3s-server   Ready    control-plane,master   135m   v1.33.13+k3s2
+agent-i-0f91fac833207ae2a               Ready    <none>                 121m   v1.33.13+k3s2

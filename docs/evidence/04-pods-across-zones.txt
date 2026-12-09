@@ -1,0 +1,4 @@
+user@DESKTOP-OL2DJ8L:~/startup-pitches-platform$ kubectl -n pitches get pods -o wide
+NAME                       READY   STATUS    RESTARTS   AGE     IP           NODE                                    NOMINATED NODE   READINESS GATES
+pitches-5888bf7f85-7pzw6   1/1     Running   0          3m11s   10.42.0.11   agent-i-034b7f0619569faea               <none>           <none>
+pitches-5888bf7f85-nb4cw   1/1     Running   0          2m59s   10.42.1.11   ci-renata-akhmetshina-8475-k3s-server   <none>           <none>

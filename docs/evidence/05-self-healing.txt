@@ -1,0 +1,25 @@
+[19:21:21] probe started (pid 132313) -> /tmp/self-heal-1796757679.log
+[19:21:22] 1) deleting pod pitches-58657f98c9-959hn
+pod "pitches-58657f98c9-959hn" deleted from pitches namespace
+NAME                       READY   STATUS    RESTARTS   AGE   IP           NODE                        NOMINATED NODE   READINESS GATES
+pitches-58657f98c9-ch9z2   1/1     Running   0          36m   10.42.1.9    agent-i-089e7bee5332442fd   <none>           <none>
+pitches-58657f98c9-qrn9q   1/1     Running   0          21s   10.42.2.14   agent-i-0f91fac833207ae2a   <none>           <none>
+[19:21:45] 2) terminating agent i-089e7bee5332442fd (ASG keeps desired capacity)
+[19:22:02] ASG has a replacement InService after 15 s
+NAME                                    STATUS     ROLES                  AGE    VERSION         ZONE
+agent-i-089e7bee5332442fd               NotReady   <none>                 138m   v1.33.13+k3s2   us-east-1a
+agent-i-0bbd31da5edd6b474               Ready      <none>                 13s    v1.33.13+k3s2   us-east-1a
+agent-i-0f91fac833207ae2a               Ready      <none>                 138m   v1.33.13+k3s2   us-east-1b
+ci-renata-akhmetshina-8475-k3s-server   Ready      control-plane,master   153m   v1.33.13+k3s2   us-east-1a
+NAME                       READY   STATUS    RESTARTS   AGE    IP           NODE                                    NOMINATED NODE   READINESS GATES
+pitches-58657f98c9-qrn9q   1/1     Running   0          106s   10.42.2.14   agent-i-0f91fac833207ae2a               <none>           <none>
+pitches-58657f98c9-s4qcd   1/1     Running   0          43s    10.42.0.15   ci-renata-akhmetshina-8475-k3s-server   <none>           <none>
+-----------------------------------------------------------------------------------------------------------------------
+|                                              DescribeScalingActivities                                              |
++-----------------------------------+---------------------------+-----------------------------------------------------+
+|  2026-12-08T19:21:53.097000+00:00 |  WaitingForInstanceWarmup |  Launching a new EC2 instance: i-0bbd31da5edd6b474  |
+|  2026-12-08T19:21:48.525000+00:00 |  Successful               |  Terminating EC2 instance: i-089e7bee5332442fd      |
+|  2026-12-08T17:03:22.852000+00:00 |  Successful               |  Launching a new EC2 instance: i-089e7bee5332442fd  |
++-----------------------------------+---------------------------+-----------------------------------------------------+
+[19:23:10] probe: 89 requests, 1 failed (non-2xx)
+  failed at 19:22:26 UTC, code 502
